@@ -70,6 +70,16 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-day: var(--day);
+  --color-day-soft: var(--day-soft);
+  --color-night: var(--night);
+  --color-night-soft: var(--night-soft);
+  --color-panel: var(--panel);
+  --shadow-float: var(--float-shadow);
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "IBM Plex Sans", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 :root {
@@ -110,38 +120,46 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
+  --background: oklch(0.155 0.028 262);
+  --foreground: oklch(0.965 0.008 250);
+  --card: oklch(0.205 0.034 262);
+  --card-foreground: oklch(0.965 0.008 250);
+  --popover: oklch(0.215 0.036 262);
+  --popover-foreground: oklch(0.965 0.008 250);
+  --primary: oklch(0.83 0.15 80);
+  --primary-foreground: oklch(0.2 0.04 262);
+  --secondary: oklch(0.26 0.04 262);
+  --secondary-foreground: oklch(0.965 0.008 250);
+  --muted: oklch(0.25 0.035 262);
+  --muted-foreground: oklch(0.72 0.03 258);
+  --accent: oklch(0.28 0.045 262);
+  --accent-foreground: oklch(0.965 0.008 250);
+  --destructive: oklch(0.7 0.19 22);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.83 0.15 80);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --sidebar: oklch(0.18 0.03 262);
+  --sidebar-foreground: oklch(0.965 0.008 250);
+  --sidebar-primary: oklch(0.83 0.15 80);
+  --sidebar-primary-foreground: oklch(0.2 0.04 262);
+  --sidebar-accent: oklch(0.26 0.04 262);
+  --sidebar-accent-foreground: oklch(0.965 0.008 250);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.83 0.15 80);
+
+  /* WorldTime Explorer: daylight is warm amber, night is cool indigo. */
+  --day: oklch(0.85 0.15 82);
+  --day-soft: oklch(0.85 0.15 82 / 14%);
+  --night: oklch(0.76 0.12 285);
+  --night-soft: oklch(0.76 0.12 285 / 16%);
+  --panel: oklch(0.18 0.03 262);
+  --float-shadow: 0 12px 32px -12px oklch(0.05 0.03 262 / 80%);
 }
 
 @layer base {
@@ -152,5 +170,165 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
   }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes wt-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* ---- Map markers (plain DOM created by the map, so styled here) ---- */
+.wt-marker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--popover) 88%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--float-shadow);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.maplibregl-marker:has(.wt-marker[data-selected="true"]),
+.maplibregl-marker:hover {
+  z-index: 2;
+}
+.wt-marker:hover,
+.wt-marker[data-selected="true"] {
+  border-color: var(--marker-color);
+  background: var(--popover);
+}
+.wt-marker:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.wt-marker[data-phase="day"] {
+  --marker-color: var(--day);
+}
+.wt-marker[data-phase="night"] {
+  --marker-color: var(--night);
+}
+.wt-marker-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--marker-color);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--marker-color) 25%, transparent);
+}
+.wt-marker-time {
+  font-family: var(--font-mono);
+  color: var(--marker-color);
+}
+
+.wt-pin {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--foreground);
+  border: 3px solid var(--primary);
+  pointer-events: none;
+}
+.wt-pin::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 2px solid var(--primary);
+  animation: wt-pulse 1.8s ease-out infinite;
+}
+
+.wt-sun {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--day);
+  box-shadow:
+    0 0 0 5px color-mix(in oklab, var(--day) 22%, transparent),
+    0 0 28px 10px color-mix(in oklab, var(--day) 35%, transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-pin::after {
+    animation: none;
+  }
+}
+
+/* ---- MapLibre chrome, restyled for the dark theme ---- */
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+.maplibregl-map .maplibregl-popup-content {
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--float-shadow);
+}
+.maplibregl-map .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--popover);
+}
+.maplibregl-map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--popover);
+}
+.maplibregl-map .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--popover);
+}
+.maplibregl-map .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--popover);
+}
+.maplibregl-map .maplibregl-ctrl-group {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: var(--float-shadow);
+}
+.maplibregl-map .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+.maplibregl-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-map .maplibregl-ctrl-attrib {
+  font-size: 11px;
+  background: color-mix(in oklab, var(--popover) 80%, transparent);
+  color: var(--muted-foreground);
+}
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: var(--muted-foreground);
+}
+.maplibregl-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }

@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Sun position, sunrise/sunset and the night overlay come only from `src/lib/sun.ts` (NOAA/Meeus formulas from the UTC instant). Why: one tested source keeps the map and the clock cards in agreement.
+- Time zone offsets, DST and local times come only from `Intl` with IANA zone ids via `src/lib/timezone.ts`; never store or hardcode an offset. Why: offsets change with DST and law.
+- Coordinates → IANA zone uses `@photostructure/tz-lookup` offline; place names use key-less services (Open-Meteo search, Nominatim reverse) in `src/lib/geocode.ts`. Why: the app must work without paid APIs.
+- The explorer UI is browser-only: `src/routes/index.tsx` lazy-loads it inside `<ClientOnly>`. Why: MapLibre, the clock and localStorage cannot render on the server.
+- Saved places and preferences go through `src/lib/locations.ts` (`addPlace` dedupes, `parseStoredState` validates). Why: one place enforces no-duplicates and safe restore.
+- MapLibre paint colours live in the `MAP` constant in `WorldMap.tsx`; all other colours are tokens in `src/styles.css`. Why: map layers cannot read CSS variables.
