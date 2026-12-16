@@ -1,6 +1,4 @@
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Moon, Sun, Sunrise, Sunset, X } from "lucide-react";
+import { Moon, Sun, Sunrise, Sunset, X } from "lucide-react";
 import type { Place } from "@/lib/locations";
 import { clockInfo } from "@/lib/clock-info";
 
@@ -14,19 +12,15 @@ interface ClockCardProps {
 }
 
 export function ClockCard({ place, now, hour12, selected, onSelect, onRemove }: ClockCardProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
-    useSortable({ id: place.id });
   const info = clockInfo(place, now, hour12);
   const sub = [place.region, place.country].filter((s) => s && s !== place.name).join(", ");
 
   return (
     <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
       data-phase={info.daylight ? "day" : "night"}
-      className={`group relative flex animate-rise items-stretch overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] ${
+      className={`group relative flex w-[19rem] max-w-[84vw] shrink-0 snap-start animate-rise items-stretch overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] ${
         selected ? (info.daylight ? "border-day/70" : "border-night/70") : "border-border hover:border-input"
-      } ${isDragging ? "z-10 shadow-float" : ""}`}
+      }`}
     >
       <span
         aria-hidden
@@ -34,21 +28,10 @@ export function ClockCard({ place, now, hour12, selected, onSelect, onRemove }: 
       />
       <button
         type="button"
-        ref={setActivatorNodeRef}
-        {...attributes}
-        {...listeners}
-        aria-label={`Reorder ${place.name}`}
-        className="grid w-7 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground/60 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing"
-      >
-        <GripVertical className="size-4" aria-hidden />
-      </button>
-
-      <button
-        type="button"
         onClick={onSelect}
         aria-label={`Show ${place.name} on the map`}
         aria-pressed={selected}
-        className="min-w-0 flex-1 py-2.5 pr-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="min-w-0 flex-1 py-2.5 pl-3.5 pr-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
           <p className="truncate font-display text-[15px] font-semibold leading-tight text-foreground">

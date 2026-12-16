@@ -16,7 +16,13 @@ export interface Place {
 
 export interface Preferences {
   hour12: boolean;
+  /** Show the map's own place names (everything except the saved locations). */
+  showPlaceNames: boolean;
+  /** Saved-locations sidebar is expanded. */
+  sidebarOpen: boolean;
 }
+
+export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true, sidebarOpen: true };
 
 export interface StoredState {
   locations: Place[];
@@ -102,7 +108,7 @@ function parsePlace(raw: unknown): Place | null {
 }
 
 export function parseStoredState(json: string | null): StoredState {
-  const fallback: StoredState = { locations: DEFAULT_LOCATIONS, preferences: { hour12: false } };
+  const fallback: StoredState = { locations: DEFAULT_LOCATIONS, preferences: DEFAULT_PREFERENCES };
   if (!json) return fallback;
   try {
     const data = JSON.parse(json) as Record<string, unknown>;
@@ -113,10 +119,16 @@ export function parseStoredState(json: string | null): StoredState {
       const place = parsePlace(raw);
       if (place) locations = addPlace(locations, place).list;
     }
-    const prefs = data["preferences"];
-    const hour12 =
-      !!prefs && typeof prefs === "object" && (prefs as Record<string, unknown>)["hour12"] === true;
-    return { locations, preferences: { hour12 } };
+    const raw = data["preferences"];
+    const prefs = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+    return {
+      locations,
+      preferences: {
+        hour12: prefs["hour12"] === true,
+        showPlaceNames: prefs["showPlaceNames"] !== false,
+        sidebarOpen: prefs["sidebarOpen"] !== false,
+      },
+    };
   } catch {
     return fallback;
   }

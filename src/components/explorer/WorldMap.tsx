@@ -119,12 +119,15 @@ interface WorldMapProps {
   focus: MapFocus | null;
   now: number;
   hour12: boolean;
+  /** Show the base map's own names; saved locations always keep theirs. */
+  showPlaceNames: boolean;
+  onShowPlaceNamesChange: (show: boolean) => void;
   onMapClick: (lat: number, lon: number) => void;
   onMarkerClick: (id: string) => void;
 }
 
 export function WorldMap(props: WorldMapProps) {
-  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12 } = props;
+  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12, showPlaceNames } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -136,6 +139,7 @@ export function WorldMap(props: WorldMapProps) {
   const pinMarker = useRef<Marker | null>(null);
   const sunMarker = useRef<Marker | null>(null);
   const popupRef = useRef<Popup | null>(null);
+  const labelLayers = useRef<string[]>([]);
   const [popupNode] = useState(() => document.createElement("div"));
 
   // Overlay and marker times refresh every 30 seconds; the sun moves 1° every 4 minutes.
@@ -179,7 +183,11 @@ export function WorldMap(props: WorldMapProps) {
 
       map.on("load", () => {
         if (!map || cancelled) return;
-        const firstLabel = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
+        labelLayers.current = map
+          .getStyle()
+          .layers.filter((l) => l.type === "symbol")
+          .map((l) => l.id);
+        const firstLabel = labelLayers.current[0];
         const nowMs = Date.now();
         map.addSource("night", { type: "geojson", data: nightData(nowMs) });
         map.addSource("terminator", { type: "geojson", data: terminatorData(nowMs) });
@@ -282,6 +290,15 @@ export function WorldMap(props: WorldMapProps) {
       sunMarker.current.setLngLat([sun.lon, sun.lat]);
     }
   }, [ready, tick]);
+
+  // The base map's place names can be hidden; saved-location markers carry their own names.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    for (const id of labelLayers.current) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", showPlaceNames ? "visible" : "none");
+    }
+  }, [ready, showPlaceNames]);
 
   // One marker per saved location.
   useEffect(() => {
@@ -395,14 +412,25 @@ export function WorldMap(props: WorldMapProps) {
       <div ref={containerRef} className="h-full w-full" data-testid="world-map" />
       {popupAt ? createPortal(popup, popupNode) : null}
 
-      <button
-        type="button"
-        onClick={() => worldView(true)}
-        className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-border bg-popover/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-float backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Globe2 className="size-3.5 text-primary" aria-hidden />
-        World view
-      </button>
+      <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => worldView(true)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-popover/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-float backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Globe2 className="size-3.5 text-primary" aria-hidden />
+          World view
+        </button>
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-popover/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-float backdrop-blur-sm transition-colors hover:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-ring">
+          <input
+            type="checkbox"
+            checked={showPlaceNames}
+            onChange={(e) => callbacks.current.onShowPlaceNamesChange(e.target.checked)}
+            className="size-3.5 accent-primary"
+          />
+          Other place names
+        </label>
+      </div>
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-full border border-border bg-popover/85 px-3 py-1.5 text-[11px] text-muted-foreground shadow-float backdrop-blur-sm">
         <span className="flex items-center gap-1.5">
