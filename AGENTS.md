@@ -37,4 +37,4 @@ use the editor.
 - The explorer UI is browser-only: `src/routes/index.tsx` lazy-loads it inside `<ClientOnly>`. Why: MapLibre, the clock and localStorage cannot render on the server.
 - Saved places and preferences go through `src/lib/locations.ts` (`addPlace` dedupes, `parseStoredState` validates). Why: one place enforces no-duplicates and safe restore.
 - MapLibre paint colours live in the `MAP` constant in `WorldMap.tsx`; all other colours are tokens in `src/styles.css`. Why: map layers cannot read CSS variables.
-- Saved places appear twice from one `locations` state: `SavedList.tsx` (sidebar; the only place that reorders) and the `ClockCard` strip under the map. Why: two sortable lists of the same items would fight over order.
+- Saved places are listed once, in the `ClockCard` strip under the map; `ClockStrip.tsx` owns reordering. Why: a second list of the same items was duplicative and would fight over order.

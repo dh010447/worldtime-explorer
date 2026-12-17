@@ -32,13 +32,12 @@ describe("saved locations", () => {
     expect(parseStoredState(null).locations).toEqual(DEFAULT_LOCATIONS);
   });
 
-  it("restores the map and sidebar preferences, defaulting both to shown", () => {
+  it("restores the place-names preference, defaulting to shown", () => {
     const stored = (preferences: unknown) => parseStoredState(JSON.stringify({ locations: [], preferences })).preferences;
-    expect(stored({})).toEqual({ hour12: false, showPlaceNames: true, sidebarOpen: true });
-    expect(stored({ showPlaceNames: false, sidebarOpen: false })).toEqual({
+    expect(stored({})).toEqual({ hour12: false, showPlaceNames: true });
+    expect(stored({ showPlaceNames: false })).toEqual({
       hour12: false,
       showPlaceNames: false,
-      sidebarOpen: false,
     });
   });
 });

@@ -18,11 +18,9 @@ export interface Preferences {
   hour12: boolean;
   /** Show the map's own place names (everything except the saved locations). */
   showPlaceNames: boolean;
-  /** Saved-locations sidebar is expanded. */
-  sidebarOpen: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true, sidebarOpen: true };
+export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true };
 
 export interface StoredState {
   locations: Place[];
@@ -126,7 +124,6 @@ export function parseStoredState(json: string | null): StoredState {
       preferences: {
         hour12: prefs["hour12"] === true,
         showPlaceNames: prefs["showPlaceNames"] !== false,
-        sidebarOpen: prefs["sidebarOpen"] !== false,
       },
     };
   } catch {
