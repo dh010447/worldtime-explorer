@@ -1,6 +1,7 @@
 import { Moon, Sun, Sunrise, Sunset, X } from "lucide-react";
 import type { Place } from "@/lib/locations";
 import { clockInfo } from "@/lib/clock-info";
+import { AnalogClock } from "./AnalogClock";
 
 interface ClockCardProps {
   place: Place;
@@ -14,66 +15,75 @@ interface ClockCardProps {
 export function ClockCard({ place, now, hour12, selected, onSelect, onRemove }: ClockCardProps) {
   const info = clockInfo(place, now, hour12);
   const sub = [place.region, place.country].filter((s) => s && s !== place.name).join(", ");
+  const digital = `${info.clock.time}${info.clock.period ? ` ${info.clock.period}` : ""}`;
 
   return (
     <li
       data-phase={info.daylight ? "day" : "night"}
-      className={`group relative flex w-[19rem] max-w-[84vw] shrink-0 snap-start animate-rise items-stretch overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] ${
+      className={`group relative flex w-[21rem] max-w-[88vw] shrink-0 snap-start animate-rise items-stretch overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] ${
         selected ? (info.daylight ? "border-day/70" : "border-night/70") : "border-border hover:border-input"
       }`}
     >
-      <span
-        aria-hidden
-        className={`absolute inset-y-0 left-0 w-0.5 ${info.daylight ? "bg-day" : "bg-night"}`}
-      />
       <button
         type="button"
         onClick={onSelect}
         aria-label={`Show ${place.name} on the map`}
         aria-pressed={selected}
-        className="min-w-0 flex-1 py-2.5 pl-3.5 pr-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-2.5 pl-3 pr-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+        <AnalogClock
+          hands={info.hands}
+          daylight={info.daylight}
+          weekday={info.faceDate.weekday}
+          dayMonth={info.faceDate.dayMonth}
+          label={`Clock showing ${digital}, ${info.faceDate.weekday} ${info.faceDate.dayMonth}`}
+          className="size-24 shrink-0"
+        />
+
+        <div className="min-w-0">
           <p className="truncate font-display text-[15px] font-semibold leading-tight text-foreground">
             {place.name}
           </p>
-          <p className="font-mono text-[22px] font-medium leading-none tracking-tight text-foreground">
+          <p className="truncate text-xs text-muted-foreground">{sub || "Open sea"}</p>
+
+          <p className="mt-1.5 font-mono text-base font-medium leading-none tracking-tight text-foreground">
             {info.clock.time}
             <span className="text-xs text-muted-foreground">:{info.clock.seconds}</span>
             {info.clock.period ? (
               <span className="ml-1 text-[10px] text-muted-foreground">{info.clock.period}</span>
             ) : null}
           </p>
-          <p className="truncate text-xs text-muted-foreground">{sub || "Open sea"}</p>
-          <p className="text-right text-xs text-muted-foreground">{info.date}</p>
-        </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-medium ${
-              info.daylight ? "bg-day-soft text-day" : "bg-night-soft text-night"
-            }`}
-          >
-            {info.daylight ? <Sun className="size-3" aria-hidden /> : <Moon className="size-3" aria-hidden />}
-            {info.daylight ? "Day" : "Night"}
-          </span>
-          <span>
-            <span className="font-medium text-foreground">{info.abbreviation}</span> · {info.offset}
-          </span>
-          {info.polar ? (
-            <span>{info.polar}</span>
-          ) : (
-            <span className="ml-auto flex items-center gap-2 font-mono">
-              <span className="flex items-center gap-1" title="Sunrise">
-                <Sunrise className="size-3 text-day" aria-label="Sunrise" />
-                {info.sunrise}
-              </span>
-              <span className="flex items-center gap-1" title="Sunset">
-                <Sunset className="size-3 text-night" aria-label="Sunset" />
-                {info.sunset}
-              </span>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-medium ${
+                info.daylight ? "bg-day-soft text-day" : "bg-night-soft text-night"
+              }`}
+            >
+              {info.daylight ? <Sun className="size-3" aria-hidden /> : <Moon className="size-3" aria-hidden />}
+              {info.daylight ? "Day" : "Night"}
             </span>
-          )}
+            <span className="whitespace-nowrap">
+              <span className="font-medium text-foreground">{info.abbreviation}</span> · {info.offset}
+            </span>
+          </div>
+
+          <div className="mt-1 text-[11px] text-muted-foreground">
+            {info.polar ? (
+              <span>{info.polar}</span>
+            ) : (
+              <span className="flex items-center gap-2.5 font-mono">
+                <span className="flex items-center gap-1" title="Sunrise">
+                  <Sunrise className="size-3 text-day" aria-label="Sunrise" />
+                  {info.sunrise}
+                </span>
+                <span className="flex items-center gap-1" title="Sunset">
+                  <Sunset className="size-3 text-night" aria-label="Sunset" />
+                  {info.sunset}
+                </span>
+              </span>
+            )}
+          </div>
         </div>
       </button>
 

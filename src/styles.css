@@ -74,6 +74,10 @@
   --color-day-soft: var(--day-soft);
   --color-night: var(--night);
   --color-night-soft: var(--night-soft);
+  --color-clock-day: var(--clock-day);
+  --color-clock-day-ink: var(--clock-day-ink);
+  --color-clock-night: var(--clock-night);
+  --color-clock-night-ink: var(--clock-night-ink);
   --color-panel: var(--panel);
   --shadow-float: var(--float-shadow);
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
@@ -158,6 +162,11 @@
   --day-soft: oklch(0.85 0.15 82 / 14%);
   --night: oklch(0.76 0.12 285);
   --night-soft: oklch(0.76 0.12 285 / 16%);
+  /* Analog clock faces: white by day, black by night. */
+  --clock-day: oklch(1 0 0);
+  --clock-day-ink: oklch(0.16 0.02 262);
+  --clock-night: oklch(0 0 0);
+  --clock-night-ink: oklch(1 0 0);
   --panel: oklch(0.18 0.03 262);
   --float-shadow: 0 12px 32px -12px oklch(0.05 0.03 262 / 80%);
 }

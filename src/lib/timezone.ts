@@ -208,3 +208,14 @@ export function localMidday(date: Date, zone: string): Date {
   const guess = Date.UTC(w.year, w.month - 1, w.day, 12);
   return new Date(guess - offsetMinutes(new Date(guess), zone) * 60_000);
 }
+
+/** Weekday and day-month for a clock face, e.g. { weekday: "Wed", dayMonth: "16 Dec" }. */
+export function formatFaceDate(date: Date, zone: string): { weekday: string; dayMonth: string } {
+  const parts = formatter(`face:${zone}`, "en-GB", {
+    timeZone: zone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).formatToParts(date);
+  return { weekday: part(parts, "weekday"), dayMonth: `${part(parts, "day")} ${part(parts, "month")}` };
+}

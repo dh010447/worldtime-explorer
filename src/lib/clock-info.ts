@@ -3,17 +3,38 @@ import { isDaylight, sunTimes } from "./sun";
 import {
   formatClock,
   formatDate,
+  formatFaceDate,
   formatOffset,
   formatShortTime,
   localMidday,
   offsetMinutes,
+  wallClock,
   zoneAbbreviation,
   type ClockText,
+  type WallClock,
 } from "./timezone";
+
+export interface HandAngles {
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+/** Degrees clockwise from 12 o'clock for each hand of an analog clock. */
+export function handAngles(w: Pick<WallClock, "hour" | "minute" | "second">): HandAngles {
+  return {
+    hour: ((w.hour % 12) + w.minute / 60 + w.second / 3600) * 30,
+    minute: (w.minute + w.second / 60) * 6,
+    second: w.second * 6,
+  };
+}
 
 export interface ClockInfo {
   clock: ClockText;
   date: string;
+  /** Weekday and day-month shown inside the analog face. */
+  faceDate: { weekday: string; dayMonth: string };
+  hands: HandAngles;
   abbreviation: string;
   offset: string;
   daylight: boolean;
@@ -30,6 +51,8 @@ export function clockInfo(place: Place, now: Date, hour12: boolean): ClockInfo {
   return {
     clock: formatClock(now, zone, hour12),
     date: formatDate(now, zone),
+    faceDate: formatFaceDate(now, zone),
+    hands: handAngles(wallClock(now, zone)),
     abbreviation: zoneAbbreviation(now, zone),
     offset: formatOffset(offsetMinutes(now, zone)),
     daylight: isDaylight(now, place.lat, place.lon),
