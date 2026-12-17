@@ -22,6 +22,16 @@ function normalizeLon(lon: number): number {
   return ((((lon + 180) % 360) + 360) % 360) - 180;
 }
 
+/**
+ * Latitude of the Tropic of Cancer in degrees (the Tropic of Capricorn is its negative):
+ * the mean tilt of Earth's axis, which drifts slowly, so it is computed for the date (Meeus 22.2).
+ */
+export function tropicLatitude(date: Date | number): number {
+  const ms = typeof date === "number" ? date : date.getTime();
+  const t = (ms / DAY + 2440587.5 - 2451545) / 36525;
+  return 23 + (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60;
+}
+
 export function solarParams(date: Date | number): SolarParams {
   const ms = typeof date === "number" ? date : date.getTime();
   const julianDay = ms / DAY + 2440587.5;

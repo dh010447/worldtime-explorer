@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDaylight, nightRegion, solarParams, subsolarPoint, sunAltitude, sunTimes } from "@/lib/sun";
+import { isDaylight, nightRegion, solarParams, subsolarPoint, sunAltitude, sunTimes, tropicLatitude } from "@/lib/sun";
 import { abbreviateLongName, formatOffset, formatShortTime, localMidday, offsetMinutes, zoneForCoords } from "@/lib/timezone";
 
 const utc = (s: string) => new Date(s);
@@ -9,6 +9,13 @@ describe("sun position", () => {
     expect(solarParams(utc("2026-06-21T08:00:00Z")).declination).toBeCloseTo(23.44, 1);
     expect(solarParams(utc("2026-12-21T20:00:00Z")).declination).toBeCloseTo(-23.44, 1);
     expect(Math.abs(solarParams(utc("2026-03-20T14:46:00Z")).declination)).toBeLessThan(0.05);
+  });
+
+  it("puts the tropics where the sun is overhead at the solstices", () => {
+    const tropic = tropicLatitude(utc("2026-12-17T00:00:00Z"));
+    expect(tropic).toBeCloseTo(23.436, 2);
+    expect(subsolarPoint(utc("2026-06-21T08:25:00Z")).lat).toBeCloseTo(tropic, 1);
+    expect(subsolarPoint(utc("2026-12-21T20:50:00Z")).lat).toBeCloseTo(-tropic, 1);
   });
 
   it("puts the sun over Greenwich at 12:00 UTC minus the equation of time", () => {

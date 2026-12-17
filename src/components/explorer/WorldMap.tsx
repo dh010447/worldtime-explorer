@@ -15,7 +15,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Globe2 } from "lucide-react";
 import type { Place } from "@/lib/locations";
-import { isDaylight, nightRegion, subsolarPoint, HORIZON_ALTITUDE } from "@/lib/sun";
+import { isDaylight, nightRegion, subsolarPoint, tropicLatitude, HORIZON_ALTITUDE } from "@/lib/sun";
 import { formatShortTime } from "@/lib/timezone";
 
 setWorkerUrl(workerUrl);
@@ -35,6 +35,8 @@ const MAP = {
   halo: "rgba(9,14,27,0.85)",
   night: "#02040d",
   terminator: "#f5b942",
+  equator: "#7fd6e8",
+  tropic: "#9fb4d8",
 };
 
 /** Sun altitudes at which each darkening band starts: horizon, then through twilight to full night. */
@@ -93,6 +95,27 @@ function terminatorData(ms: number) {
     type: "Feature" as const,
     properties: {},
     geometry: { type: "LineString" as const, coordinates: nightRegion(ms).boundary },
+  };
+}
+
+/** The equator and the two tropics as lines of latitude across the whole map. */
+function latitudeLines(ms: number) {
+  const tropic = tropicLatitude(ms);
+  const lines = [
+    { name: "Tropic of Cancer", kind: "tropic", lat: tropic },
+    { name: "Equator", kind: "equator", lat: 0 },
+    { name: "Tropic of Capricorn", kind: "tropic", lat: -tropic },
+  ];
+  return {
+    type: "FeatureCollection" as const,
+    features: lines.map(({ lat, ...properties }) => ({
+      type: "Feature" as const,
+      properties,
+      geometry: {
+        type: "LineString" as const,
+        coordinates: Array.from({ length: 73 }, (_, i) => [-180 + i * 5, lat]),
+      },
+    })),
   };
 }
 
@@ -226,6 +249,47 @@ export function WorldMap(props: WorldMapProps) {
           },
           firstLabel,
         );
+        // Equator and tropics sit above the night shading so they stay readable on the dark side.
+        const isEquator = ["==", ["get", "kind"], "equator"] as ["==", ["get", string], string];
+        map.addSource("latitudes", { type: "geojson", data: latitudeLines(nowMs) });
+        map.addLayer(
+          {
+            id: "latitudes",
+            type: "line",
+            source: "latitudes",
+            paint: {
+              "line-color": ["case", isEquator, MAP.equator, MAP.tropic],
+              "line-width": ["case", isEquator, 1.3, 1],
+              "line-opacity": ["case", isEquator, 0.8, 0.65],
+              "line-dasharray": [4, 3],
+            },
+          },
+          firstLabel,
+        );
+        const labelFont = map
+          .getStyle()
+          .layers.flatMap((l) => (l.type === "symbol" ? [l.layout?.["text-font"]] : []))
+          .find((font): font is string[] => Array.isArray(font) && font.every((f) => typeof f === "string"));
+        map.addLayer({
+          id: "latitude-names",
+          type: "symbol",
+          source: "latitudes",
+          layout: {
+            "symbol-placement": "line",
+            "symbol-spacing": 420,
+            "text-field": ["get", "name"],
+            "text-font": labelFont ?? ["Noto Sans Regular"],
+            "text-size": 11,
+            "text-letter-spacing": 0.08,
+            "text-offset": [0, -0.8],
+            "text-keep-upright": true,
+          },
+          paint: {
+            "text-color": ["case", isEquator, MAP.equator, MAP.tropic],
+            "text-halo-color": MAP.halo,
+            "text-halo-width": 1.2,
+          },
+        });
         // Fold the credit behind its (i) button on small maps so it never covers the legend.
         if (container.clientWidth < 640) {
           const credit = container.querySelector(".maplibregl-ctrl-attrib");
@@ -278,6 +342,7 @@ export function WorldMap(props: WorldMapProps) {
     if (!map || !ready) return;
     (map.getSource("night") as GeoJSONSource | undefined)?.setData(nightData(tick));
     (map.getSource("terminator") as GeoJSONSource | undefined)?.setData(terminatorData(tick));
+    (map.getSource("latitudes") as GeoJSONSource | undefined)?.setData(latitudeLines(tick));
     const sun = subsolarPoint(tick);
     if (!sunMarker.current) {
       const el = document.createElement("div");
@@ -441,6 +506,12 @@ export function WorldMap(props: WorldMapProps) {
         </span>
         <span className="hidden items-center gap-1.5 sm:flex">
           <span className="h-px w-4 bg-primary" /> Sunrise / sunset line
+        </span>
+        <span className="hidden items-center gap-1.5 md:flex">
+          <span className="w-4 border-t border-dashed border-map-equator" /> Equator
+        </span>
+        <span className="hidden items-center gap-1.5 md:flex">
+          <span className="w-4 border-t border-dashed border-map-tropic" /> Tropics
         </span>
       </div>
 
