@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Moon, Sun, Sunrise, Sunset, X } from "lucide-react";
+import { GripVertical, Sunrise, Sunset, X } from "lucide-react";
 import type { Place } from "@/lib/locations";
 import { clockInfo } from "@/lib/clock-info";
 import { AnalogClock } from "./AnalogClock";
@@ -33,7 +33,7 @@ export function ClockCard({ place, now, hour12, selected, onSelect, onRemove }: 
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-phase={info.daylight ? "day" : "night"}
-      className={`group relative flex w-[21rem] max-w-[88vw] shrink-0 snap-start animate-rise items-stretch overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] ${
+      className={`group relative flex w-[17rem] max-w-[88vw] shrink-0 snap-start animate-rise items-stretch overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] ${
         selected
           ? info.daylight
             ? "border-day/70"
@@ -63,34 +63,7 @@ export function ClockCard({ place, now, hour12, selected, onSelect, onRemove }: 
           </p>
           <p className="truncate text-xs text-muted-foreground">{sub || "Open sea"}</p>
 
-          <p className="mt-1.5 font-mono text-base font-medium leading-none tracking-tight text-foreground">
-            {info.clock.time}
-            <span className="text-xs text-muted-foreground">:{info.clock.seconds}</span>
-            {info.clock.period ? (
-              <span className="ml-1 text-[10px] text-muted-foreground">{info.clock.period}</span>
-            ) : null}
-          </p>
-
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-medium ${
-                info.daylight ? "bg-day-soft text-day" : "bg-night-soft text-night"
-              }`}
-            >
-              {info.daylight ? (
-                <Sun className="size-3" aria-hidden />
-              ) : (
-                <Moon className="size-3" aria-hidden />
-              )}
-              {info.daylight ? "Day" : "Night"}
-            </span>
-            <span className="whitespace-nowrap">
-              <span className="font-medium text-foreground">{info.abbreviation}</span> ·{" "}
-              {info.offset}
-            </span>
-          </div>
-
-          <div className="mt-1 text-[11px] text-muted-foreground">
+          <div className="mt-2 text-[11px] text-muted-foreground">
             {info.polar ? (
               <span>{info.polar}</span>
             ) : (

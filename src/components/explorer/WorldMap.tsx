@@ -16,7 +16,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Globe2 } from "lucide-react";
 import type { Place } from "@/lib/locations";
 import { isDaylight, nightRegion, subsolarPoint, tropicLatitude, HORIZON_ALTITUDE } from "@/lib/sun";
-import { formatShortTime } from "@/lib/timezone";
+import { formatShortTime, relativeDay, viewerZone } from "@/lib/timezone";
 
 setWorkerUrl(workerUrl);
 
@@ -145,12 +145,15 @@ interface WorldMapProps {
   /** Show the base map's own names; saved locations always keep theirs. */
   showPlaceNames: boolean;
   onShowPlaceNamesChange: (show: boolean) => void;
+  /** Show the equator and the tropics. */
+  showLatitudeLines: boolean;
+  onShowLatitudeLinesChange: (show: boolean) => void;
   onMapClick: (lat: number, lon: number) => void;
   onMarkerClick: (id: string) => void;
 }
 
 export function WorldMap(props: WorldMapProps) {
-  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12, showPlaceNames } = props;
+  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12, showPlaceNames, showLatitudeLines } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -365,6 +368,15 @@ export function WorldMap(props: WorldMapProps) {
     }
   }, [ready, showPlaceNames]);
 
+  // The equator and tropics, lines and names together.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    for (const id of ["latitudes", "latitude-names"]) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", showLatitudeLines ? "visible" : "none");
+    }
+  }, [ready, showLatitudeLines]);
+
   // One marker per saved location.
   useEffect(() => {
     const map = mapRef.current;
@@ -378,6 +390,7 @@ export function WorldMap(props: WorldMapProps) {
       }
     }
     const date = new Date(tick);
+    const home = viewerZone();
     for (const place of locations) {
       let entry = current.get(place.id);
       if (!entry) {
@@ -388,6 +401,7 @@ export function WorldMap(props: WorldMapProps) {
           Object.assign(document.createElement("span"), { className: "wt-marker-dot" }),
           Object.assign(document.createElement("span"), { className: "wt-marker-name" }),
           Object.assign(document.createElement("span"), { className: "wt-marker-time" }),
+          Object.assign(document.createElement("span"), { className: "wt-marker-day" }),
         );
         const id = place.id;
         el.addEventListener("click", (event) => {
@@ -402,11 +416,14 @@ export function WorldMap(props: WorldMapProps) {
       }
       const time = formatShortTime(date, place.timeZone, hour12);
       const day = isDaylight(date, place.lat, place.lon);
+      const when = relativeDay(date, place.timeZone, home);
       const { el } = entry;
       el.dataset["phase"] = day ? "day" : "night";
       el.dataset["selected"] = String(place.id === selectedId);
-      el.setAttribute("aria-label", `${place.name} marker, ${time}, ${day ? "day" : "night"}`);
-      const [, nameEl, timeEl] = Array.from(el.children);
+      el.setAttribute("aria-label", `${place.name} marker, ${time} ${when.toLowerCase()}, ${day ? "day" : "night"}`);
+      el.dataset["day"] = when.toLowerCase();
+      const [, nameEl, timeEl, dayEl] = Array.from(el.children);
+      if (dayEl) dayEl.textContent = when;
       if (nameEl) nameEl.textContent = place.name;
       if (timeEl) timeEl.textContent = time;
     }
@@ -495,6 +512,15 @@ export function WorldMap(props: WorldMapProps) {
           />
           Other place names
         </label>
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-popover/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-float backdrop-blur-sm transition-colors hover:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-ring">
+          <input
+            type="checkbox"
+            checked={showLatitudeLines}
+            onChange={(e) => callbacks.current.onShowLatitudeLinesChange(e.target.checked)}
+            className="size-3.5 accent-primary"
+          />
+          Equator and tropics
+        </label>
       </div>
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-full border border-border bg-popover/85 px-3 py-1.5 text-[11px] text-muted-foreground shadow-float backdrop-blur-sm">
@@ -507,12 +533,16 @@ export function WorldMap(props: WorldMapProps) {
         <span className="hidden items-center gap-1.5 sm:flex">
           <span className="h-px w-4 bg-primary" /> Sunrise / sunset line
         </span>
-        <span className="hidden items-center gap-1.5 md:flex">
-          <span className="w-4 border-t border-dashed border-map-equator" /> Equator
-        </span>
-        <span className="hidden items-center gap-1.5 md:flex">
-          <span className="w-4 border-t border-dashed border-map-tropic" /> Tropics
-        </span>
+        {showLatitudeLines ? (
+          <>
+            <span className="hidden items-center gap-1.5 md:flex">
+              <span className="w-4 border-t border-dashed border-map-equator" /> Equator
+            </span>
+            <span className="hidden items-center gap-1.5 md:flex">
+              <span className="w-4 border-t border-dashed border-map-tropic" /> Tropics
+            </span>
+          </>
+        ) : null}
       </div>
 
       {!ready && !failed ? (

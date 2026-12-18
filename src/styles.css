@@ -259,6 +259,15 @@
   font-family: var(--font-mono);
   color: var(--marker-color);
 }
+.wt-marker-day {
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.wt-marker:not([data-day="today"]) .wt-marker-day {
+  color: var(--foreground);
+}
 
 .wt-pin {
   position: relative;

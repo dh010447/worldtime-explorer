@@ -8,9 +8,12 @@ import {
   formatShortTime,
   localMidday,
   offsetMinutes,
+  relativeDay,
+  viewerZone,
   wallClock,
   zoneAbbreviation,
   type ClockText,
+  type RelativeDay,
   type WallClock,
 } from "./timezone";
 
@@ -34,6 +37,8 @@ export interface ClockInfo {
   date: string;
   /** Weekday and day-month shown inside the analog face. */
   faceDate: { weekday: string; dayMonth: string };
+  /** The place's date compared with the viewer's own date. */
+  relativeDay: RelativeDay;
   hands: HandAngles;
   abbreviation: string;
   offset: string;
@@ -45,13 +50,14 @@ export interface ClockInfo {
   polar: "Midnight sun" | "Polar night" | null;
 }
 
-export function clockInfo(place: Place, now: Date, hour12: boolean): ClockInfo {
+export function clockInfo(place: Place, now: Date, hour12: boolean, homeZone = viewerZone()): ClockInfo {
   const zone = place.timeZone;
   const sun = sunTimes(localMidday(now, zone), place.lat, place.lon);
   return {
     clock: formatClock(now, zone, hour12),
     date: formatDate(now, zone),
     faceDate: formatFaceDate(now, zone),
+    relativeDay: relativeDay(now, zone, homeZone),
     hands: handAngles(wallClock(now, zone)),
     abbreviation: zoneAbbreviation(now, zone),
     offset: formatOffset(offsetMinutes(now, zone)),

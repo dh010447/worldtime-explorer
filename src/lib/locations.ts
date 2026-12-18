@@ -18,9 +18,11 @@ export interface Preferences {
   hour12: boolean;
   /** Show the map's own place names (everything except the saved locations). */
   showPlaceNames: boolean;
+  /** Show the equator and the two tropics on the map. */
+  showLatitudeLines: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true };
+export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true, showLatitudeLines: true };
 
 export interface StoredState {
   locations: Place[];
@@ -124,6 +126,7 @@ export function parseStoredState(json: string | null): StoredState {
       preferences: {
         hour12: prefs["hour12"] === true,
         showPlaceNames: prefs["showPlaceNames"] !== false,
+        showLatitudeLines: prefs["showLatitudeLines"] !== false,
       },
     };
   } catch {

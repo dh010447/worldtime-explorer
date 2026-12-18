@@ -219,3 +219,19 @@ export function formatFaceDate(date: Date, zone: string): { weekday: string; day
   }).formatToParts(date);
   return { weekday: part(parts, "weekday"), dayMonth: `${part(parts, "day")} ${part(parts, "month")}` };
 }
+
+/** The viewer's own IANA zone, as the browser reports it. */
+export function viewerZone(): string {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return isValidZone(zone) ? zone : "UTC";
+}
+
+export type RelativeDay = "Yesterday" | "Today" | "Tomorrow";
+
+/** Whether the calendar date in `zone` is behind, the same as or ahead of the date in `homeZone`. */
+export function relativeDay(date: Date, zone: string, homeZone: string): RelativeDay {
+  const there = wallClock(date, zone);
+  const here = wallClock(date, homeZone);
+  const diff = Date.UTC(there.year, there.month - 1, there.day) - Date.UTC(here.year, here.month - 1, here.day);
+  return diff < 0 ? "Yesterday" : diff > 0 ? "Tomorrow" : "Today";
+}

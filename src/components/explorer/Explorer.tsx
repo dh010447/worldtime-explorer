@@ -43,14 +43,15 @@ export default function Explorer() {
   const [locations, setLocations] = useState(initial.locations);
   const [hour12, setHour12] = useState(initial.preferences.hour12);
   const [showPlaceNames, setShowPlaceNames] = useState(initial.preferences.showPlaceNames);
+  const [showLatitudeLines, setShowLatitudeLines] = useState(initial.preferences.showLatitudeLines);
   const [selection, setSelection] = useState<Selection>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const now = useNow();
   const lookup = useRef(0);
 
   useEffect(() => {
-    saveState({ locations, preferences: { hour12, showPlaceNames } });
-  }, [locations, hour12, showPlaceNames]);
+    saveState({ locations, preferences: { hour12, showPlaceNames, showLatitudeLines } });
+  }, [locations, hour12, showPlaceNames, showLatitudeLines]);
 
   const flyTo = useCallback((place: Place) => {
     setFocus((prev) => ({ lat: place.lat, lon: place.lon, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -190,6 +191,8 @@ export default function Explorer() {
             hour12={hour12}
             showPlaceNames={showPlaceNames}
             onShowPlaceNamesChange={setShowPlaceNames}
+            showLatitudeLines={showLatitudeLines}
+            onShowLatitudeLinesChange={setShowLatitudeLines}
             onMapClick={handleMapClick}
             onMarkerClick={handleMarkerClick}
           />

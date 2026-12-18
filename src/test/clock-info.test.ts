@@ -25,4 +25,12 @@ describe("analog clock", () => {
     expect(tk.faceDate).toEqual({ weekday: "Thu", dayMonth: "17 Dec" });
     expect(tk.daylight).toBe(true); // 10:43 in Tokyo
   });
+
+  it("labels each place's day as yesterday, today or tomorrow for the viewer", () => {
+    const now = new Date("2026-12-17T01:43:00Z"); // 16 Dec in New York, 17 Dec in London and Tokyo
+    expect(clockInfo(newYork, now, false, "Europe/London").relativeDay).toBe("Yesterday");
+    expect(clockInfo(tokyo, now, false, "Europe/London").relativeDay).toBe("Today");
+    expect(clockInfo(tokyo, now, false, "America/New_York").relativeDay).toBe("Tomorrow");
+    expect(clockInfo(newYork, now, false, "America/New_York").relativeDay).toBe("Today");
+  });
 });

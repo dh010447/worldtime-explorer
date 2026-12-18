@@ -56,7 +56,9 @@ export function PlaceDetails({ place, now, hour12, saved, resolving, onAdd, onCl
         </span>
       </div>
 
-      <p className="mt-2 text-xs text-muted-foreground">{info.date}</p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{info.relativeDay}</span> · {info.date}
+      </p>
       <p className="mt-0.5 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{info.abbreviation}</span> · {info.offset} ·{" "}
         {place.timeZone}
