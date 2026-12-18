@@ -13,6 +13,7 @@ import { formatClock } from "@/lib/timezone";
 import { ClockStrip } from "./ClockStrip";
 import { PlaceDetails } from "./PlaceDetails";
 import { SearchBox } from "./SearchBox";
+import { TimeBar } from "./TimeBar";
 import { WorldMap, type MapFocus } from "./WorldMap";
 
 type Selection =
@@ -46,7 +47,10 @@ export default function Explorer() {
   const [showLatitudeLines, setShowLatitudeLines] = useState(initial.preferences.showLatitudeLines);
   const [selection, setSelection] = useState<Selection>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
-  const now = useNow();
+  const liveNow = useNow();
+  // The timeline can hold the whole app at a chosen instant; null follows the real clock.
+  const [chosen, setChosen] = useState<number | null>(null);
+  const now = useMemo(() => (chosen === null ? liveNow : new Date(chosen)), [chosen, liveNow]);
   const lookup = useRef(0);
 
   useEffect(() => {
@@ -197,6 +201,14 @@ export default function Explorer() {
             onMarkerClick={handleMarkerClick}
           />
         </main>
+
+        <TimeBar
+          now={now}
+          live={chosen === null}
+          hour12={hour12}
+          onChange={(date) => setChosen(date.getTime())}
+          onNow={() => setChosen(null)}
+        />
 
         <section aria-label="My clocks" className="shrink-0 border-t border-border bg-panel">
           {locations.length === 0 ? (

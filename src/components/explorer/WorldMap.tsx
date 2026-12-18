@@ -214,7 +214,7 @@ export function WorldMap(props: WorldMapProps) {
           .layers.filter((l) => l.type === "symbol")
           .map((l) => l.id);
         const firstLabel = labelLayers.current[0];
-        const nowMs = Date.now();
+        const nowMs = callbacks.current.now;
         map.addSource("night", { type: "geojson", data: nightData(nowMs) });
         map.addSource("terminator", { type: "geojson", data: terminatorData(nowMs) });
         NIGHT_BANDS.forEach((_, band) => {

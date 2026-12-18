@@ -38,3 +38,4 @@ use the editor.
 - Saved places and preferences go through `src/lib/locations.ts` (`addPlace` dedupes, `parseStoredState` validates). Why: one place enforces no-duplicates and safe restore.
 - MapLibre paint colours live in the `MAP` constant in `WorldMap.tsx`; all other colours are tokens in `src/styles.css`. Why: map layers cannot read CSS variables.
 - Saved places are listed once, in the `ClockCard` strip under the map; `ClockStrip.tsx` owns reordering. Why: a second list of the same items was duplicative and would fight over order.
+- The displayed instant is one `now` owned by `Explorer.tsx` (live clock or the timeline's chosen time) and passed down as a prop; components never read the system clock themselves, and timeline date maths lives in `src/lib/timeline.ts`. Why: the map, sun and every clock must show the same moment.

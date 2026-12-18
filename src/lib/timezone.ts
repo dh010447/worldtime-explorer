@@ -235,3 +235,12 @@ export function relativeDay(date: Date, zone: string, homeZone: string): Relativ
   const diff = Date.UTC(there.year, there.month - 1, there.day) - Date.UTC(here.year, here.month - 1, here.day);
   return diff < 0 ? "Yesterday" : diff > 0 ? "Tomorrow" : "Today";
 }
+
+/** The UTC instant at which the wall clock in `zone` reads this local date and minute of the day. */
+export function zonedInstant(zone: string, year: number, month: number, day: number, minuteOfDay: number): Date {
+  const wall = Date.UTC(year, month - 1, day, 0, minuteOfDay);
+  let ms = wall;
+  // Two passes settle the offset on days when the clocks change.
+  for (let i = 0; i < 2; i++) ms = wall - offsetMinutes(new Date(ms), zone) * 60_000;
+  return new Date(ms);
+}
