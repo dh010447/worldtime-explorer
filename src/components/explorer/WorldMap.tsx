@@ -14,7 +14,8 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Globe2 } from "lucide-react";
-import type { Place } from "@/lib/locations";
+import type { Place, TemperatureUnit } from "@/lib/locations";
+import { formatTemperature } from "@/lib/weather";
 import { isDaylight, nightRegion, subsolarPoint, tropicLatitude, HORIZON_ALTITUDE } from "@/lib/sun";
 import { formatShortTime, relativeDay, viewerZone } from "@/lib/timezone";
 
@@ -142,6 +143,9 @@ interface WorldMapProps {
   focus: MapFocus | null;
   now: number;
   hour12: boolean;
+  /** Current temperature in °C by place id; places without a reading show none. */
+  temperatures: Record<string, number>;
+  temperatureUnit: TemperatureUnit;
   /** Show the base map's own names; saved locations always keep theirs. */
   showPlaceNames: boolean;
   onShowPlaceNamesChange: (show: boolean) => void;
@@ -153,7 +157,7 @@ interface WorldMapProps {
 }
 
 export function WorldMap(props: WorldMapProps) {
-  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12, showPlaceNames, showLatitudeLines } = props;
+  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12, temperatures, temperatureUnit, showPlaceNames, showLatitudeLines } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -401,6 +405,7 @@ export function WorldMap(props: WorldMapProps) {
           Object.assign(document.createElement("span"), { className: "wt-marker-dot" }),
           Object.assign(document.createElement("span"), { className: "wt-marker-name" }),
           Object.assign(document.createElement("span"), { className: "wt-marker-time" }),
+          Object.assign(document.createElement("span"), { className: "wt-marker-temp" }),
           Object.assign(document.createElement("span"), { className: "wt-marker-day" }),
         );
         const id = place.id;
@@ -420,14 +425,20 @@ export function WorldMap(props: WorldMapProps) {
       const { el } = entry;
       el.dataset["phase"] = day ? "day" : "night";
       el.dataset["selected"] = String(place.id === selectedId);
-      el.setAttribute("aria-label", `${place.name} marker, ${time} ${when.toLowerCase()}, ${day ? "day" : "night"}`);
+      const celsius = temperatures[place.id];
+      const temp = celsius === undefined ? "" : formatTemperature(celsius, temperatureUnit);
+      el.setAttribute(
+        "aria-label",
+        `${place.name} marker, ${time} ${when.toLowerCase()}, ${day ? "day" : "night"}${temp ? `, ${temp}` : ""}`,
+      );
       el.dataset["day"] = when.toLowerCase();
-      const [, nameEl, timeEl, dayEl] = Array.from(el.children);
+      const [, nameEl, timeEl, tempEl, dayEl] = Array.from(el.children);
+      if (tempEl) tempEl.textContent = temp;
       if (dayEl) dayEl.textContent = when;
       if (nameEl) nameEl.textContent = place.name;
       if (timeEl) timeEl.textContent = time;
     }
-  }, [ready, locations, tick, hour12, selectedId]);
+  }, [ready, locations, tick, hour12, selectedId, temperatures, temperatureUnit]);
 
   // Pin for an unsaved point.
   const pinLat = pin?.lat;

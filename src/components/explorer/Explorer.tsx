@@ -10,6 +10,7 @@ import {
   type Place,
 } from "@/lib/locations";
 import { formatClock } from "@/lib/timezone";
+import { useTemperatures } from "@/lib/weather";
 import { ClockStrip } from "./ClockStrip";
 import { PlaceDetails } from "./PlaceDetails";
 import { SearchBox } from "./SearchBox";
@@ -84,6 +85,7 @@ export default function Explorer() {
   const [chosen, setChosen] = useState<number | null>(null);
   const now = useMemo(() => (chosen === null ? liveNow : new Date(chosen)), [chosen, liveNow]);
   const lookup = useRef(0);
+  const temperatures = useTemperatures(locations);
 
   useEffect(() => {
     saveState({ locations, preferences: { hour12, showPlaceNames, showLatitudeLines, temperatureUnit } });
@@ -225,6 +227,8 @@ export default function Explorer() {
             focus={focus}
             now={now.getTime()}
             hour12={hour12}
+            temperatures={temperatures}
+            temperatureUnit={temperatureUnit}
             showPlaceNames={showPlaceNames}
             onShowPlaceNamesChange={setShowPlaceNames}
             showLatitudeLines={showLatitudeLines}

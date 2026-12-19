@@ -259,13 +259,27 @@
   font-family: var(--font-mono);
   color: var(--marker-color);
 }
+.wt-marker-temp {
+  font-family: var(--font-mono);
+  color: var(--foreground);
+}
+.wt-marker-temp:empty {
+  display: none;
+}
 .wt-marker-day {
   padding-left: 6px;
   border-left: 1px solid var(--border);
   font-size: 10px;
   color: var(--muted-foreground);
 }
-.wt-marker:not([data-day="today"]) .wt-marker-day {
+.wt-marker:not([data-day="today"]) .wt-marker-temp {
+  font-family: var(--font-mono);
+  color: var(--foreground);
+}
+.wt-marker-temp:empty {
+  display: none;
+}
+.wt-marker-day {
   color: var(--foreground);
 }
 
