@@ -39,12 +39,44 @@ function useNow(): Date {
   return now;
 }
 
+function Segmented<T extends string>(props: {
+  label: string;
+  value: T;
+  options: { value: T; text: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={props.label}
+      className="flex shrink-0 rounded-lg border border-border bg-background/60 p-0.5 text-xs font-medium"
+    >
+      {props.options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={props.value === option.value}
+          onClick={() => props.onChange(option.value)}
+          className={`rounded-md px-2 py-1 transition-colors ${
+            props.value === option.value
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {option.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Explorer() {
   const [initial] = useState(loadState);
   const [locations, setLocations] = useState(initial.locations);
   const [hour12, setHour12] = useState(initial.preferences.hour12);
   const [showPlaceNames, setShowPlaceNames] = useState(initial.preferences.showPlaceNames);
   const [showLatitudeLines, setShowLatitudeLines] = useState(initial.preferences.showLatitudeLines);
+  const [temperatureUnit, setTemperatureUnit] = useState(initial.preferences.temperatureUnit);
   const [selection, setSelection] = useState<Selection>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const liveNow = useNow();
@@ -54,8 +86,8 @@ export default function Explorer() {
   const lookup = useRef(0);
 
   useEffect(() => {
-    saveState({ locations, preferences: { hour12, showPlaceNames, showLatitudeLines } });
-  }, [locations, hour12, showPlaceNames, showLatitudeLines]);
+    saveState({ locations, preferences: { hour12, showPlaceNames, showLatitudeLines, temperatureUnit } });
+  }, [locations, hour12, showPlaceNames, showLatitudeLines, temperatureUnit]);
 
   const flyTo = useCallback((place: Place) => {
     setFocus((prev) => ({ lat: place.lat, lon: place.lon, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -140,26 +172,25 @@ export default function Explorer() {
             onPick={(place) => add(place, true)}
           />
         </div>
-        <div
-          role="group"
-          aria-label="Clock format"
-          className="flex shrink-0 rounded-lg border border-border bg-background/60 p-0.5 text-xs font-medium"
-        >
-          {[false, true].map((value) => (
-            <button
-              key={String(value)}
-              type="button"
-              aria-pressed={hour12 === value}
-              onClick={() => setHour12(value)}
-              className={`rounded-md px-2 py-1 transition-colors ${
-                hour12 === value
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {value ? "12h" : "24h"}
-            </button>
-          ))}
+        <div className="flex shrink-0 items-center gap-2">
+          <Segmented
+            label="Temperature unit"
+            value={temperatureUnit}
+            options={[
+              { value: "C", text: "°C" },
+              { value: "F", text: "°F" },
+            ]}
+            onChange={setTemperatureUnit}
+          />
+          <Segmented
+            label="Clock format"
+            value={hour12 ? "12" : "24"}
+            options={[
+              { value: "24", text: "24h" },
+              { value: "12", text: "12h" },
+            ]}
+            onChange={(value) => setHour12(value === "12")}
+          />
         </div>
       </header>
 
@@ -180,6 +211,7 @@ export default function Explorer() {
                   place={savedMatch ?? selectedPlace}
                   now={now}
                   hour12={hour12}
+                  temperatureUnit={temperatureUnit}
                   saved={!!savedMatch}
                   resolving={selection?.kind === "draft" && selection.resolving}
                   onAdd={() => add(selectedPlace, false)}

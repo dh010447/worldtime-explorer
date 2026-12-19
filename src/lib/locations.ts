@@ -14,15 +14,18 @@ export interface Place {
   timeZone: string;
 }
 
+export type TemperatureUnit = "C" | "F";
+
 export interface Preferences {
   hour12: boolean;
   /** Show the map's own place names (everything except the saved locations). */
   showPlaceNames: boolean;
   /** Show the equator and the two tropics on the map. */
   showLatitudeLines: boolean;
+  temperatureUnit: TemperatureUnit;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true, showLatitudeLines: true };
+export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true, showLatitudeLines: true, temperatureUnit: "C" };
 
 export interface StoredState {
   locations: Place[];
@@ -107,8 +110,12 @@ function parsePlace(raw: unknown): Place | null {
   };
 }
 
-export function parseStoredState(json: string | null): StoredState {
-  const fallback: StoredState = { locations: DEFAULT_LOCATIONS, preferences: DEFAULT_PREFERENCES };
+/** `fallbackUnit` is used until the user has picked a temperature unit. */
+export function parseStoredState(json: string | null, fallbackUnit: TemperatureUnit = "C"): StoredState {
+  const fallback: StoredState = {
+    locations: DEFAULT_LOCATIONS,
+    preferences: { ...DEFAULT_PREFERENCES, temperatureUnit: fallbackUnit },
+  };
   if (!json) return fallback;
   try {
     const data = JSON.parse(json) as Record<string, unknown>;
@@ -127,6 +134,8 @@ export function parseStoredState(json: string | null): StoredState {
         hour12: prefs["hour12"] === true,
         showPlaceNames: prefs["showPlaceNames"] !== false,
         showLatitudeLines: prefs["showLatitudeLines"] !== false,
+        temperatureUnit:
+          prefs["temperatureUnit"] === "F" || prefs["temperatureUnit"] === "C" ? prefs["temperatureUnit"] : fallbackUnit,
       },
     };
   } catch {
@@ -134,11 +143,22 @@ export function parseStoredState(json: string | null): StoredState {
   }
 }
 
-export function loadState(): StoredState {
+/** Fahrenheit for viewers whose browser region uses it, Celsius everywhere else. */
+function localeUnit(): TemperatureUnit {
   try {
-    return parseStoredState(window.localStorage.getItem(STORAGE_KEY));
+    const region = new Intl.Locale(navigator.language).maximize().region ?? "";
+    return ["US", "BS", "BZ", "KY", "LR", "PW", "FM", "MH"].includes(region) ? "F" : "C";
   } catch {
-    return parseStoredState(null);
+    return "C";
+  }
+}
+
+export function loadState(): StoredState {
+  const unit = localeUnit();
+  try {
+    return parseStoredState(window.localStorage.getItem(STORAGE_KEY), unit);
+  } catch {
+    return parseStoredState(null, unit);
   }
 }
 

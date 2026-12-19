@@ -57,12 +57,22 @@ export interface ClockInfo {
   polar: "Midnight sun" | "Polar night" | null;
   /** Daylight left until sunset, e.g. "8h 21m 04s"; "None" at night, "All day" when the sun doesn't set. */
   daylightLeft: string;
+  /** Sunrise to sunset on the place's own date, and the rest of the 24 hours, e.g. "16h 38m 12s". */
+  dayLength: string;
+  nightLength: string;
 }
 
 export function clockInfo(place: Place, now: Date, hour12: boolean, homeZone = viewerZone()): ClockInfo {
   const zone = place.timeZone;
   const sun = sunTimes(localMidday(now, zone), place.lat, place.lon);
   const left = daylightRemaining(now, place.lat, place.lon);
+  const DAY_MS = 86_400_000;
+  const dayMs =
+    sun.kind === "normal"
+      ? Math.min(DAY_MS, Math.max(0, sun.sunset.getTime() - sun.sunrise.getTime()))
+      : sun.kind === "polar-day"
+        ? DAY_MS
+        : 0;
   return {
     clock: formatClock(now, zone, hour12),
     date: formatDate(now, zone),
@@ -75,6 +85,8 @@ export function clockInfo(place: Place, now: Date, hour12: boolean, homeZone = v
     sunrise: sun.kind === "normal" ? formatShortTime(sun.sunrise, zone, hour12) : null,
     sunset: sun.kind === "normal" ? formatShortTime(sun.sunset, zone, hour12) : null,
     polar: sun.kind === "polar-day" ? "Midnight sun" : sun.kind === "polar-night" ? "Polar night" : null,
+    dayLength: formatDuration(dayMs),
+    nightLength: formatDuration(DAY_MS - dayMs),
     daylightLeft: left === null ? "All day" : left === 0 ? "None" : formatDuration(left),
   };
 }

@@ -1,3 +1,4 @@
+import { formatTemperature } from "@/lib/weather";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LOCATIONS, addPlace, movePlace, parseStoredState, type Place } from "@/lib/locations";
 
@@ -34,11 +35,26 @@ describe("saved locations", () => {
 
   it("restores the place-names preference, defaulting to shown", () => {
     const stored = (preferences: unknown) => parseStoredState(JSON.stringify({ locations: [], preferences })).preferences;
-    expect(stored({})).toEqual({ hour12: false, showPlaceNames: true, showLatitudeLines: true });
+    expect(stored({})).toEqual({ hour12: false, showPlaceNames: true, showLatitudeLines: true, temperatureUnit: "C" });
     expect(stored({ showPlaceNames: false, showLatitudeLines: false })).toEqual({
       hour12: false,
       showPlaceNames: false,
       showLatitudeLines: false,
+      temperatureUnit: "C",
     });
+  });
+
+  it("remembers the chosen temperature unit and converts Celsius readings to Fahrenheit", () => {
+    const stored = (preferences: unknown) =>
+      parseStoredState(JSON.stringify({ locations: [], preferences })).preferences.temperatureUnit;
+    expect(stored({ temperatureUnit: "F" })).toBe("F");
+    expect(stored({ temperatureUnit: "C" })).toBe("C");
+    expect(stored({ temperatureUnit: "kelvin" })).toBe("C");
+    expect(parseStoredState(JSON.stringify({ locations: [], preferences: {} }), "F").preferences.temperatureUnit).toBe("F");
+    expect(formatTemperature(0, "F")).toBe("32°F");
+    expect(formatTemperature(100, "F")).toBe("212°F");
+    expect(formatTemperature(3.3, "C")).toBe("3°C");
+    expect(formatTemperature(-40, "F")).toBe("−40°F");
+    expect(formatTemperature(-0.2, "C")).toBe("0°C");
   });
 });

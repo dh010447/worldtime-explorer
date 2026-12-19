@@ -52,4 +52,24 @@ describe("analog clock", () => {
     const svalbard: Place = { ...newYork, id: "sv", name: "Longyearbyen", lat: 78.22, lon: 15.65, timeZone: "Arctic/Longyearbyen" };
     expect(clockInfo(svalbard, new Date("2026-06-21T12:00:00Z"), false).daylightLeft).toBe("All day");
   });
+
+  it("gives the length of day and night, which add up to 24 hours", () => {
+    // London, June solstice: published sunrise 04:43 and sunset 21:21, so about 16h 38m of day and 7h 22m of night.
+    const london: Place = { ...newYork, id: "ld", name: "London", lat: 51.5074, lon: -0.1278, timeZone: "Europe/London" };
+    const info = clockInfo(london, new Date("2026-06-21T12:00:00Z"), false);
+    expect(info.dayLength).toMatch(/^16h (3[6-9]|40)m \d\ds$/);
+    expect(info.nightLength).toMatch(/^7h (2[0-4])m \d\ds$/);
+    const seconds = (text: string) => {
+      const m = /^(\d+)h (\d\d)m (\d\d)s$/.exec(text);
+      return Number(m?.[1]) * 3600 + Number(m?.[2]) * 60 + Number(m?.[3]);
+    };
+    const total = seconds(info.dayLength) + seconds(info.nightLength);
+    expect(total === 86_400 || total === 86_399).toBe(true); // each part rounds down to the second
+
+    const svalbard: Place = { ...newYork, id: "sv", name: "Longyearbyen", lat: 78.22, lon: 15.65, timeZone: "Arctic/Longyearbyen" };
+    const summer = clockInfo(svalbard, new Date("2026-06-21T12:00:00Z"), false);
+    expect([summer.dayLength, summer.nightLength]).toEqual(["24h 00m 00s", "0h 00m 00s"]);
+    const winter = clockInfo(svalbard, new Date("2026-12-21T12:00:00Z"), false);
+    expect([winter.dayLength, winter.nightLength]).toEqual(["0h 00m 00s", "24h 00m 00s"]);
+  });
 });

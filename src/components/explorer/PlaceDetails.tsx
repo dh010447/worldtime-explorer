@@ -1,11 +1,13 @@
 import { Loader2, Moon, Plus, Sun, Sunrise, Sunset, X, Check } from "lucide-react";
-import type { Place } from "@/lib/locations";
+import type { Place, TemperatureUnit } from "@/lib/locations";
+import { formatTemperature, useTemperature } from "@/lib/weather";
 import { clockInfo } from "@/lib/clock-info";
 
 interface PlaceDetailsProps {
   place: Place;
   now: Date;
   hour12: boolean;
+  temperatureUnit: TemperatureUnit;
   saved: boolean;
   resolving: boolean;
   onAdd: () => void;
@@ -13,8 +15,9 @@ interface PlaceDetailsProps {
 }
 
 /** Popup shown on the map for a clicked point or a saved marker. */
-export function PlaceDetails({ place, now, hour12, saved, resolving, onAdd, onClose }: PlaceDetailsProps) {
+export function PlaceDetails({ place, now, hour12, temperatureUnit, saved, resolving, onAdd, onClose }: PlaceDetailsProps) {
   const info = clockInfo(place, now, hour12);
+  const temperature = useTemperature(place.lat, place.lon);
   const sub = [place.region, place.country].filter((s) => s && s !== place.name).join(", ");
   return (
     <div className="w-60 p-3.5 font-sans" role="dialog" aria-label={`${place.name} details`}>
@@ -81,9 +84,31 @@ export function PlaceDetails({ place, now, hour12, saved, resolving, onAdd, onCl
         )}
       </div>
       <p className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Length of day</span>
+        <span className="font-mono text-foreground" data-testid="day-length">
+          {info.dayLength}
+        </span>
+      </p>
+      <p className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Length of night</span>
+        <span className="font-mono text-foreground" data-testid="night-length">
+          {info.nightLength}
+        </span>
+      </p>
+      <p className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>Daylight left</span>
         <span className="font-mono text-foreground" data-testid="daylight-left">
           {info.daylightLeft}
+        </span>
+      </p>
+      <p className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Temperature now</span>
+        <span className="font-mono text-foreground" data-testid="temperature">
+          {temperature.status === "ready"
+            ? formatTemperature(temperature.celsius, temperatureUnit)
+            : temperature.status === "loading"
+              ? "…"
+              : "Unavailable"}
         </span>
       </p>
 
