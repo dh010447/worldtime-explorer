@@ -1,5 +1,5 @@
 import type { Place } from "./locations";
-import { isDaylight, sunTimes } from "./sun";
+import { daylightRemaining, isDaylight, sunTimes } from "./sun";
 import {
   formatClock,
   formatDate,
@@ -32,6 +32,13 @@ export function handAngles(w: Pick<WallClock, "hour" | "minute" | "second">): Ha
   };
 }
 
+/** A duration as hours, minutes and seconds, e.g. "8h 21m 04s". */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${Math.floor(total / 3600)}h ${pad(Math.floor((total % 3600) / 60))}m ${pad(total % 60)}s`;
+}
+
 export interface ClockInfo {
   clock: ClockText;
   date: string;
@@ -48,11 +55,14 @@ export interface ClockInfo {
   sunset: string | null;
   /** Set on days without a sunrise or sunset. */
   polar: "Midnight sun" | "Polar night" | null;
+  /** Daylight left until sunset, e.g. "8h 21m 04s"; "None" at night, "All day" when the sun doesn't set. */
+  daylightLeft: string;
 }
 
 export function clockInfo(place: Place, now: Date, hour12: boolean, homeZone = viewerZone()): ClockInfo {
   const zone = place.timeZone;
   const sun = sunTimes(localMidday(now, zone), place.lat, place.lon);
+  const left = daylightRemaining(now, place.lat, place.lon);
   return {
     clock: formatClock(now, zone, hour12),
     date: formatDate(now, zone),
@@ -65,5 +75,6 @@ export function clockInfo(place: Place, now: Date, hour12: boolean, homeZone = v
     sunrise: sun.kind === "normal" ? formatShortTime(sun.sunrise, zone, hour12) : null,
     sunset: sun.kind === "normal" ? formatShortTime(sun.sunset, zone, hour12) : null,
     polar: sun.kind === "polar-day" ? "Midnight sun" : sun.kind === "polar-night" ? "Polar night" : null,
+    daylightLeft: left === null ? "All day" : left === 0 ? "None" : formatDuration(left),
   };
 }

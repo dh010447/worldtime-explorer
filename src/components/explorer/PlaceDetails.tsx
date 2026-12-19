@@ -80,6 +80,12 @@ export function PlaceDetails({ place, now, hour12, saved, resolving, onAdd, onCl
           </>
         )}
       </div>
+      <p className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Daylight left</span>
+        <span className="font-mono text-foreground" data-testid="daylight-left">
+          {info.daylightLeft}
+        </span>
+      </p>
 
       {saved ? (
         <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-primary">

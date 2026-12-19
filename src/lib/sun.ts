@@ -216,3 +216,18 @@ export function nightRegion(date: Date | number, altitude = HORIZON_ALTITUDE, st
   const move = (p: LngLat): LngLat => [p[0] + shift, p[1]];
   return { ring: ring.map(move), boundary: boundary.map(move) };
 }
+
+/**
+ * Milliseconds of daylight left at this place: the time until the next sunset.
+ * 0 when the sun is already down, null when it is up and does not set (midnight sun).
+ */
+export function daylightRemaining(date: Date | number, lat: number, lon: number): number | null {
+  const now = typeof date === "number" ? date : date.getTime();
+  if (!isDaylight(now, lat, lon)) return 0;
+  for (let k = 0; k < 3; k++) {
+    const times = sunTimes(now + k * DAY, lat, lon);
+    if (times.kind === "polar-day") return null;
+    if (times.kind === "normal" && times.sunset.getTime() > now) return times.sunset.getTime() - now;
+  }
+  return null;
+}
