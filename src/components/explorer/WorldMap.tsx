@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   AttributionControl,
@@ -7,6 +7,7 @@ import {
   NavigationControl,
   Popup,
   setWorkerUrl,
+  type ExpressionSpecification,
   type GeoJSONSource,
   type LayerSpecification,
   type StyleSpecification,
@@ -17,7 +18,8 @@ import { Globe2 } from "lucide-react";
 import type { Place, TemperatureUnit } from "@/lib/locations";
 import { formatTemperature } from "@/lib/weather";
 import { isDaylight, nightRegion, subsolarPoint, tropicLatitude, HORIZON_ALTITUDE } from "@/lib/sun";
-import { formatShortTime, relativeDay, viewerZone } from "@/lib/timezone";
+import { formatShortTime, offsetLabel, relativeDay, viewerZone, zonesByOffset } from "@/lib/timezone";
+import { toast } from "sonner";
 
 setWorkerUrl(workerUrl);
 
@@ -38,7 +40,31 @@ const MAP = {
   terminator: "#f5b942",
   equator: "#7fd6e8",
   tropic: "#9fb4d8",
+  // Time zones: neighbouring whole-hour bands cycle through these tints.
+  zoneTints: ["#5b8def", "#35c2a8", "#b98cf0", "#f0a04b"],
+  // Zones that are not a whole number of hours from UTC.
+  zoneOdd: "#f06a94",
+  zoneLine: "#a9bbe0",
+  zoneLabel: "#e6edfb",
 };
+
+/** Time zone outlines by IANA zone id, with a label point (`lx`, `ly`) inside each. */
+const TIME_ZONES_URL = "/data/timezones.geojson";
+const ZONE_LAYERS = ["timezones-fill", "timezones-line", "timezone-labels"];
+
+type ZoneGeometry =
+  { type: "Polygon"; coordinates: number[][][] } | { type: "MultiPolygon"; coordinates: number[][][][] };
+
+interface ZoneCollection {
+  type: "FeatureCollection";
+  features: { type: "Feature"; properties: { tzid: string; lx: number; ly: number }; geometry: ZoneGeometry }[];
+}
+
+function zoneTint(minutes: number): string {
+  if (minutes % 60 !== 0) return MAP.zoneOdd;
+  const tints = MAP.zoneTints;
+  return tints[(((minutes / 60) % tints.length) + tints.length) % tints.length] ?? MAP.zoneLine;
+}
 
 /** Sun altitudes at which each darkening band starts: horizon, then through twilight to full night. */
 const NIGHT_BANDS = [HORIZON_ALTITUDE, -3, -6, -9, -12, -15, -18];
@@ -152,12 +178,15 @@ interface WorldMapProps {
   /** Show the equator and the tropics. */
   showLatitudeLines: boolean;
   onShowLatitudeLinesChange: (show: boolean) => void;
+  /** Show the world's time zones, tinted and labelled by their offset from UTC. */
+  showTimeZones: boolean;
+  onShowTimeZonesChange: (show: boolean) => void;
   onMapClick: (lat: number, lon: number) => void;
   onMarkerClick: (id: string) => void;
 }
 
 export function WorldMap(props: WorldMapProps) {
-  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12, temperatures, temperatureUnit, showPlaceNames, showLatitudeLines } = props;
+  const { locations, selectedId, pin, popupAt, popup, focus, now, hour12, temperatures, temperatureUnit, showPlaceNames, showLatitudeLines, showTimeZones } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -381,6 +410,116 @@ export function WorldMap(props: WorldMapProps) {
     }
   }, [ready, showLatitudeLines]);
 
+  // Time zones load the first time they are shown.
+  const [zoneIds, setZoneIds] = useState<string[] | null>(null);
+  const zonesRequested = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !showTimeZones || zonesRequested.current) return;
+    zonesRequested.current = true;
+    fetch(TIME_ZONES_URL)
+      .then((r) => {
+        if (!r.ok) throw new Error(`time zones ${r.status}`);
+        return r.json() as Promise<ZoneCollection>;
+      })
+      .then((zones) => {
+        if (mapRef.current !== map) return;
+        const visibility = callbacks.current.showTimeZones ? "visible" : "none";
+        map.addSource("timezones", {
+          type: "geojson",
+          data: zones,
+          attribution: "Time zones © OpenStreetMap contributors",
+        });
+        map.addSource("timezone-labels", {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: zones.features.map((f) => ({
+              type: "Feature",
+              properties: { tzid: f.properties.tzid },
+              geometry: { type: "Point", coordinates: [f.properties.lx, f.properties.ly] },
+            })),
+          },
+        });
+        // Tints sit under the night shading so day and night still read; lines and labels sit above it.
+        map.addLayer(
+          {
+            id: "timezones-fill",
+            type: "fill",
+            source: "timezones",
+            layout: { visibility },
+            paint: { "fill-color": MAP.zoneLine, "fill-opacity": 0.2, "fill-antialias": false },
+          },
+          map.getLayer("night-0") ? "night-0" : undefined,
+        );
+        map.addLayer(
+          {
+            id: "timezones-line",
+            type: "line",
+            source: "timezones",
+            layout: { visibility, "line-join": "round" },
+            paint: { "line-color": MAP.zoneLine, "line-width": 0.7, "line-opacity": 0.55 },
+          },
+          map.getLayer("latitudes") ? "latitudes" : undefined,
+        );
+        const font = map.getLayer("latitude-names")
+          ? (map.getLayoutProperty("latitude-names", "text-font") as string[] | undefined)
+          : undefined;
+        // Below the map's own names, so place names win where the two would overlap.
+        const firstLabel = labelLayers.current[0];
+        map.addLayer(
+          {
+            id: "timezone-labels",
+            type: "symbol",
+            source: "timezone-labels",
+            layout: {
+              visibility,
+              "text-field": "",
+              "text-font": font ?? ["Noto Sans Regular"],
+              "text-size": ["interpolate", ["linear"], ["zoom"], 1, 10, 5, 13],
+              "text-padding": 4,
+            },
+            paint: { "text-color": MAP.zoneLabel, "text-halo-color": MAP.halo, "text-halo-width": 1.4 },
+          },
+          firstLabel && map.getLayer(firstLabel) ? firstLabel : undefined,
+        );
+        setZoneIds(zones.features.map((f) => f.properties.tzid));
+      })
+      .catch((error: unknown) => {
+        console.error("Time zones failed to load", error);
+        zonesRequested.current = false;
+        toast.error("The time zones couldn’t load. Untick and tick the box to try again.");
+      });
+  }, [ready, showTimeZones]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !zoneIds) return;
+    for (const id of ZONE_LAYERS) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", showTimeZones ? "visible" : "none");
+    }
+  }, [ready, zoneIds, showTimeZones]);
+
+  // Each zone's offset is read for the displayed moment, so tints and labels follow daylight saving.
+  const zoneGroups = useMemo(
+    () => (zoneIds && showTimeZones ? JSON.stringify(zonesByOffset(new Date(tick), zoneIds)) : null),
+    [zoneIds, showTimeZones, tick],
+  );
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !zoneGroups || !map.getLayer("timezones-fill")) return;
+    const groups = JSON.parse(zoneGroups) as ReturnType<typeof zonesByOffset>;
+    const match = (value: (minutes: number) => string, fallback: string) =>
+      [
+        "match",
+        ["get", "tzid"],
+        ...groups.flatMap((group) => [group.zones, value(group.minutes)]),
+        fallback,
+      ] as unknown as ExpressionSpecification;
+    map.setPaintProperty("timezones-fill", "fill-color", match(zoneTint, MAP.zoneLine));
+    map.setLayoutProperty("timezone-labels", "text-field", match(offsetLabel, ""));
+  }, [ready, zoneGroups]);
+
   // One marker per saved location.
   useEffect(() => {
     const map = mapRef.current;
@@ -532,6 +671,15 @@ export function WorldMap(props: WorldMapProps) {
           />
           Equator and tropics
         </label>
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-popover/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-float backdrop-blur-sm transition-colors hover:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-ring">
+          <input
+            type="checkbox"
+            checked={showTimeZones}
+            onChange={(e) => callbacks.current.onShowTimeZonesChange(e.target.checked)}
+            className="size-3.5 accent-primary"
+          />
+          Time zones
+        </label>
       </div>
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-full border border-border bg-popover/85 px-3 py-1.5 text-[11px] text-muted-foreground shadow-float backdrop-blur-sm">
@@ -553,6 +701,11 @@ export function WorldMap(props: WorldMapProps) {
               <span className="w-4 border-t border-dashed border-map-tropic" /> Tropics
             </span>
           </>
+        ) : null}
+        {showTimeZones ? (
+          <span className="hidden items-center gap-1.5 lg:flex">
+            <span className="font-mono text-foreground">+1</span> Hours from UTC
+          </span>
         ) : null}
       </div>
 

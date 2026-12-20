@@ -220,6 +220,27 @@ export function formatFaceDate(date: Date, zone: string): { weekday: string; day
   return { weekday: part(parts, "weekday"), dayMonth: `${part(parts, "day")} ${part(parts, "month")}` };
 }
 
+/** Compact offset for a map label: "UTC", "+5", "−3" or "+5:30". */
+export function offsetLabel(minutes: number): string {
+  if (minutes === 0) return "UTC";
+  const abs = Math.abs(minutes);
+  const rest = abs % 60;
+  return `${minutes < 0 ? "−" : "+"}${Math.floor(abs / 60)}${rest ? `:${String(rest).padStart(2, "0")}` : ""}`;
+}
+
+/** Zone ids grouped by how many minutes each is ahead of UTC at this instant, lowest offset first. */
+export function zonesByOffset(date: Date, zones: readonly string[]): { minutes: number; zones: string[] }[] {
+  const groups = new Map<number, string[]>();
+  for (const zone of zones) {
+    if (!isValidZone(zone)) continue;
+    const minutes = offsetMinutes(date, zone);
+    const list = groups.get(minutes);
+    if (list) list.push(zone);
+    else groups.set(minutes, [zone]);
+  }
+  return [...groups].sort((a, b) => a[0] - b[0]).map(([minutes, list]) => ({ minutes, zones: list }));
+}
+
 /** The viewer's own IANA zone, as the browser reports it. */
 export function viewerZone(): string {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

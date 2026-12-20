@@ -77,6 +77,7 @@ export default function Explorer() {
   const [hour12, setHour12] = useState(initial.preferences.hour12);
   const [showPlaceNames, setShowPlaceNames] = useState(initial.preferences.showPlaceNames);
   const [showLatitudeLines, setShowLatitudeLines] = useState(initial.preferences.showLatitudeLines);
+  const [showTimeZones, setShowTimeZones] = useState(initial.preferences.showTimeZones);
   const [temperatureUnit, setTemperatureUnit] = useState(initial.preferences.temperatureUnit);
   const [selection, setSelection] = useState<Selection>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
@@ -88,8 +89,8 @@ export default function Explorer() {
   const temperatures = useTemperatures(locations);
 
   useEffect(() => {
-    saveState({ locations, preferences: { hour12, showPlaceNames, showLatitudeLines, temperatureUnit } });
-  }, [locations, hour12, showPlaceNames, showLatitudeLines, temperatureUnit]);
+    saveState({ locations, preferences: { hour12, showPlaceNames, showLatitudeLines, showTimeZones, temperatureUnit } });
+  }, [locations, hour12, showPlaceNames, showLatitudeLines, showTimeZones, temperatureUnit]);
 
   const flyTo = useCallback((place: Place) => {
     setFocus((prev) => ({ lat: place.lat, lon: place.lon, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -233,6 +234,8 @@ export default function Explorer() {
             onShowPlaceNamesChange={setShowPlaceNames}
             showLatitudeLines={showLatitudeLines}
             onShowLatitudeLinesChange={setShowLatitudeLines}
+            showTimeZones={showTimeZones}
+            onShowTimeZonesChange={setShowTimeZones}
             onMapClick={handleMapClick}
             onMarkerClick={handleMarkerClick}
           />

@@ -22,10 +22,12 @@ export interface Preferences {
   showPlaceNames: boolean;
   /** Show the equator and the two tropics on the map. */
   showLatitudeLines: boolean;
+  /** Show the world's time zones on the map. */
+  showTimeZones: boolean;
   temperatureUnit: TemperatureUnit;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true, showLatitudeLines: true, temperatureUnit: "C" };
+export const DEFAULT_PREFERENCES: Preferences = { hour12: false, showPlaceNames: true, showLatitudeLines: true, showTimeZones: true, temperatureUnit: "C" };
 
 export interface StoredState {
   locations: Place[];
@@ -134,6 +136,7 @@ export function parseStoredState(json: string | null, fallbackUnit: TemperatureU
         hour12: prefs["hour12"] === true,
         showPlaceNames: prefs["showPlaceNames"] !== false,
         showLatitudeLines: prefs["showLatitudeLines"] !== false,
+        showTimeZones: prefs["showTimeZones"] !== false,
         temperatureUnit:
           prefs["temperatureUnit"] === "F" || prefs["temperatureUnit"] === "C" ? prefs["temperatureUnit"] : fallbackUnit,
       },

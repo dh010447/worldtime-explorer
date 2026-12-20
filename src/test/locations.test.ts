@@ -35,11 +35,12 @@ describe("saved locations", () => {
 
   it("restores the place-names preference, defaulting to shown", () => {
     const stored = (preferences: unknown) => parseStoredState(JSON.stringify({ locations: [], preferences })).preferences;
-    expect(stored({})).toEqual({ hour12: false, showPlaceNames: true, showLatitudeLines: true, temperatureUnit: "C" });
-    expect(stored({ showPlaceNames: false, showLatitudeLines: false })).toEqual({
+    expect(stored({})).toEqual({ hour12: false, showPlaceNames: true, showLatitudeLines: true, showTimeZones: true, temperatureUnit: "C" });
+    expect(stored({ showPlaceNames: false, showLatitudeLines: false, showTimeZones: false })).toEqual({
       hour12: false,
       showPlaceNames: false,
       showLatitudeLines: false,
+      showTimeZones: false,
       temperatureUnit: "C",
     });
   });

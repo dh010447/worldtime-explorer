@@ -28,3 +28,30 @@ describe("timeline", () => {
     expect(shiftDays(start, NY, -18).toISOString()).toBe("2026-11-30T13:34:00.000Z");
   });
 });
+
+describe("time zones on the map", () => {
+  it("labels offsets compactly", async () => {
+    const { offsetLabel } = await import("@/lib/timezone");
+    expect(offsetLabel(0)).toBe("UTC");
+    expect(offsetLabel(300)).toBe("+5");
+    expect(offsetLabel(330)).toBe("+5:30");
+    expect(offsetLabel(-180)).toBe("−3");
+    expect(offsetLabel(-570)).toBe("−9:30");
+  });
+
+  it("groups zones by their offset at the shown moment, following daylight saving", async () => {
+    const { zonesByOffset } = await import("@/lib/timezone");
+    const zones = ["Europe/London", "Africa/Abidjan", "Europe/Paris", "Asia/Kolkata", "Not/AZone"];
+    expect(zonesByOffset(new Date("2026-01-15T12:00:00Z"), zones)).toEqual([
+      { minutes: 0, zones: ["Europe/London", "Africa/Abidjan"] },
+      { minutes: 60, zones: ["Europe/Paris"] },
+      { minutes: 330, zones: ["Asia/Kolkata"] },
+    ]);
+    expect(zonesByOffset(new Date("2026-07-15T12:00:00Z"), zones)).toEqual([
+      { minutes: 0, zones: ["Africa/Abidjan"] },
+      { minutes: 60, zones: ["Europe/London"] },
+      { minutes: 120, zones: ["Europe/Paris"] },
+      { minutes: 330, zones: ["Asia/Kolkata"] },
+    ]);
+  });
+});
