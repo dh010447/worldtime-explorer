@@ -17,6 +17,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Globe2 } from "lucide-react";
 import type { Place, TemperatureUnit } from "@/lib/locations";
 import { formatTemperature } from "@/lib/weather";
+import { DATE_LINE } from "@/lib/date-line";
 import { isDaylight, nightRegion, subsolarPoint, tropicLatitude, HORIZON_ALTITUDE } from "@/lib/sun";
 import { formatShortTime, offsetLabel, relativeDay, viewerZone, zonesByOffset } from "@/lib/timezone";
 import { toast } from "sonner";
@@ -40,6 +41,7 @@ const MAP = {
   terminator: "#f5b942",
   equator: "#7fd6e8",
   tropic: "#9fb4d8",
+  dateLine: "#f08c8c",
   // Time zones: neighbouring whole-hour bands cycle through these tints.
   zoneTints: ["#5b8def", "#35c2a8", "#b98cf0", "#f0a04b"],
   // Zones that are not a whole number of hours from UTC.
@@ -125,7 +127,7 @@ function terminatorData(ms: number) {
   };
 }
 
-/** The equator and the two tropics as lines of latitude across the whole map. */
+/** The equator, the two tropics and the International Date Line. */
 function latitudeLines(ms: number) {
   const tropic = tropicLatitude(ms);
   const lines = [
@@ -135,14 +137,21 @@ function latitudeLines(ms: number) {
   ];
   return {
     type: "FeatureCollection" as const,
-    features: lines.map(({ lat, ...properties }) => ({
-      type: "Feature" as const,
-      properties,
-      geometry: {
-        type: "LineString" as const,
-        coordinates: Array.from({ length: 73 }, (_, i) => [-180 + i * 5, lat]),
+    features: [
+      ...lines.map(({ lat, ...properties }) => ({
+        type: "Feature" as const,
+        properties,
+        geometry: {
+          type: "LineString" as const,
+          coordinates: Array.from({ length: 73 }, (_, i) => [-180 + i * 5, lat]),
+        },
+      })),
+      {
+        type: "Feature" as const,
+        properties: { name: "International Date Line", kind: "dateline" },
+        geometry: { type: "LineString" as const, coordinates: DATE_LINE },
       },
-    })),
+    ],
   };
 }
 
@@ -287,6 +296,7 @@ export function WorldMap(props: WorldMapProps) {
         );
         // Equator and tropics sit above the night shading so they stay readable on the dark side.
         const isEquator = ["==", ["get", "kind"], "equator"] as ["==", ["get", string], string];
+        const isDateLine = ["==", ["get", "kind"], "dateline"] as ["==", ["get", string], string];
         map.addSource("latitudes", { type: "geojson", data: latitudeLines(nowMs) });
         map.addLayer(
           {
@@ -294,9 +304,9 @@ export function WorldMap(props: WorldMapProps) {
             type: "line",
             source: "latitudes",
             paint: {
-              "line-color": ["case", isEquator, MAP.equator, MAP.tropic],
-              "line-width": ["case", isEquator, 1.3, 1],
-              "line-opacity": ["case", isEquator, 0.8, 0.65],
+              "line-color": ["case", isEquator, MAP.equator, isDateLine, MAP.dateLine, MAP.tropic],
+              "line-width": ["case", isEquator, 1.3, isDateLine, 1.3, 1],
+              "line-opacity": ["case", isEquator, 0.8, isDateLine, 0.85, 0.65],
               "line-dasharray": [4, 3],
             },
           },
@@ -321,7 +331,7 @@ export function WorldMap(props: WorldMapProps) {
             "text-keep-upright": true,
           },
           paint: {
-            "text-color": ["case", isEquator, MAP.equator, MAP.tropic],
+            "text-color": ["case", isEquator, MAP.equator, isDateLine, MAP.dateLine, MAP.tropic],
             "text-halo-color": MAP.halo,
             "text-halo-width": 1.2,
           },
@@ -401,7 +411,7 @@ export function WorldMap(props: WorldMapProps) {
     }
   }, [ready, showPlaceNames]);
 
-  // The equator and tropics, lines and names together.
+  // The equator, tropics and date line, lines and names together.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
@@ -669,7 +679,7 @@ export function WorldMap(props: WorldMapProps) {
             onChange={(e) => callbacks.current.onShowLatitudeLinesChange(e.target.checked)}
             className="size-3.5 accent-primary"
           />
-          Equator and tropics
+          Equator, tropics and date line
         </label>
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-popover/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-float backdrop-blur-sm transition-colors hover:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-ring">
           <input
@@ -699,6 +709,9 @@ export function WorldMap(props: WorldMapProps) {
             </span>
             <span className="hidden items-center gap-1.5 md:flex">
               <span className="w-4 border-t border-dashed border-map-tropic" /> Tropics
+            </span>
+            <span className="hidden items-center gap-1.5 md:flex">
+              <span className="w-4 border-t border-dashed border-map-date-line" /> Date line
             </span>
           </>
         ) : null}

@@ -76,6 +76,7 @@
   --color-night-soft: var(--night-soft);
   --color-map-equator: var(--map-equator);
   --color-map-tropic: var(--map-tropic);
+  --color-map-date-line: var(--map-date-line);
   --color-clock-day: var(--clock-day);
   --color-clock-day-ink: var(--clock-day-ink);
   --color-clock-night: var(--clock-night);
@@ -167,6 +168,7 @@
   /* Legend swatches; keep in step with MAP.equator and MAP.tropic in WorldMap.tsx. */
   --map-equator: #7fd6e8;
   --map-tropic: #9fb4d8;
+  --map-date-line: #f08c8c;
   /* Analog clock faces: white by day, black by night. */
   --clock-day: oklch(1 0 0);
   --clock-day-ink: oklch(0.16 0.02 262);
