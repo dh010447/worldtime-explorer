@@ -23,10 +23,20 @@ export function isValidZone(zone: unknown): zone is string {
   }
 }
 
+// The offline lookup is too coarse for the Bering Strait, where the Diomede islands sit 4 km apart
+// on either side of the US–Russia boundary (168°58′37″W) and a day apart on the clock.
+const BERING_BOUNDARY_LON = -168.9769;
+
+export function refineBeringStrait(zone: string, lat: number, lon: number): string {
+  if (zone !== "America/Nome" && zone !== "Asia/Anadyr") return zone;
+  if (lat < 65.3 || lat > 66.1 || lon < -170.8 || lon > -168.6) return zone;
+  return lon > BERING_BOUNDARY_LON ? "America/Nome" : "Asia/Anadyr";
+}
+
 /** IANA zone for a coordinate (works offline, including at sea). */
 export function zoneForCoords(lat: number, lon: number): string {
   try {
-    const zone = tzLookup(lat, lon);
+    const zone = refineBeringStrait(tzLookup(lat, lon), lat, lon);
     return isValidZone(zone) ? zone : "UTC";
   } catch {
     return "UTC";

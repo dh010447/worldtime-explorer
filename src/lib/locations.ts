@@ -1,4 +1,4 @@
-import { isValidZone } from "./timezone";
+import { isValidZone, refineBeringStrait } from "./timezone";
 
 export interface Place {
   id: string;
@@ -108,7 +108,8 @@ function parsePlace(raw: unknown): Place | null {
     countryCode: str(r["countryCode"]),
     lat,
     lon,
-    timeZone,
+    // Places saved before the Bering Strait correction may hold the neighbouring zone.
+    timeZone: refineBeringStrait(timeZone, lat, lon),
   };
 }
 

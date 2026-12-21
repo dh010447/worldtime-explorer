@@ -98,6 +98,13 @@ describe("time zones", () => {
     expect(zoneForCoords(27.7172, 85.324)).toBe("Asia/Kathmandu");
   });
 
+  it("puts the Diomede islands on opposite sides of the date line", () => {
+    expect(zoneForCoords(65.7586, -168.9531)).toBe("America/Nome"); // Little Diomede, USA
+    expect(zoneForCoords(65.7808, -169.0606)).toBe("Asia/Anadyr"); // Big Diomede, Russia
+    expect(zoneForCoords(65.61, -168.09)).toBe("America/Nome"); // Wales, Alaska
+    expect(zoneForCoords(66.16, -169.81)).toBe("Asia/Anadyr"); // Uelen, Chukotka
+  });
+
   it("handles daylight saving automatically", () => {
     expect(offsetMinutes(utc("2026-01-15T12:00:00Z"), "America/New_York")).toBe(-300);
     expect(offsetMinutes(utc("2026-07-15T12:00:00Z"), "America/New_York")).toBe(-240);
