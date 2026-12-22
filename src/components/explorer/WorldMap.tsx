@@ -18,7 +18,7 @@ import { Globe2 } from "lucide-react";
 import type { Place, TemperatureUnit } from "@/lib/locations";
 import { formatTemperature } from "@/lib/weather";
 import { DATE_LINE } from "@/lib/date-line";
-import { isDaylight, nightRegion, subsolarPoint, tropicLatitude, HORIZON_ALTITUDE } from "@/lib/sun";
+import { isDaylight, nightRegion, subsolarPoint, tropicLatitude, HORIZON_ALTITUDE, terminatorStepMs } from "@/lib/sun";
 import { formatShortTime, offsetLabel, relativeDay, viewerZone, zonesByOffset } from "@/lib/timezone";
 import { toast } from "sonner";
 
@@ -210,8 +210,11 @@ export function WorldMap(props: WorldMapProps) {
   const labelLayers = useRef<string[]>([]);
   const [popupNode] = useState(() => document.createElement("div"));
 
-  // Overlay and marker times refresh every 30 seconds; the sun moves 1° every 4 minutes.
+  // Marker times refresh every 30 seconds; the sun moves 1° every 4 minutes.
   const tick = Math.floor(now / 30_000) * 30_000;
+  // The day/night edge redraws more often the closer the view, so it creeps instead of jumping.
+  const [sunStep, setSunStep] = useState(30_000);
+  const sunTick = Math.floor(now / sunStep) * sunStep;
 
   const worldView = (animate: boolean) => {
     const map = mapRef.current;
@@ -386,10 +389,9 @@ export function WorldMap(props: WorldMapProps) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    (map.getSource("night") as GeoJSONSource | undefined)?.setData(nightData(tick));
-    (map.getSource("terminator") as GeoJSONSource | undefined)?.setData(terminatorData(tick));
-    (map.getSource("latitudes") as GeoJSONSource | undefined)?.setData(latitudeLines(tick));
-    const sun = subsolarPoint(tick);
+    (map.getSource("night") as GeoJSONSource | undefined)?.setData(nightData(sunTick));
+    (map.getSource("terminator") as GeoJSONSource | undefined)?.setData(terminatorData(sunTick));
+    const sun = subsolarPoint(sunTick);
     if (!sunMarker.current) {
       const el = document.createElement("div");
       el.className = "wt-sun";
@@ -400,6 +402,24 @@ export function WorldMap(props: WorldMapProps) {
     } else {
       sunMarker.current.setLngLat([sun.lon, sun.lat]);
     }
+  }, [ready, sunTick]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const update = () => setSunStep(terminatorStepMs(map.getZoom()));
+    update();
+    map.on("zoom", update);
+    return () => {
+      map.off("zoom", update);
+    };
+  }, [ready]);
+
+  // The tropics drift far too slowly to need more than the slow tick.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource("latitudes") as GeoJSONSource | undefined)?.setData(latitudeLines(tick));
   }, [ready, tick]);
 
   // The base map's place names can be hidden; saved-location markers carry their own names.

@@ -123,3 +123,15 @@ describe("time zones", () => {
     expect(abbreviateLongName("GMT+05:45")).toBeNull();
   });
 });
+
+import { terminatorStepMs } from "@/lib/sun";
+
+describe("terminatorStepMs", () => {
+  it("redraws the day/night edge every second when zoomed in and slowly at world view", () => {
+    expect(terminatorStepMs(0)).toBe(30_000);
+    expect(terminatorStepMs(1.5)).toBe(30_000);
+    expect(terminatorStepMs(5)).toBe(5_000);
+    expect(terminatorStepMs(8)).toBe(1_000);
+    expect(terminatorStepMs(14)).toBe(1_000);
+  });
+});

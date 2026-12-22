@@ -231,3 +231,16 @@ export function daylightRemaining(date: Date | number, lat: number, lon: number)
   }
   return null;
 }
+
+/**
+ * How often (ms) to redraw the day/night edge at a map zoom level: the longest of
+ * 30, 10, 5, 2 or 1 seconds in which the edge moves no more than about a pixel.
+ * The edge sweeps the equator at ~463 m/s; a 512 px world tile is ~78 km per pixel at zoom 0.
+ */
+export function terminatorStepMs(zoom: number): number {
+  const secondsPerPixel = 78_271.5 / 2 ** zoom / 463.8;
+  for (const seconds of [30, 10, 5, 2]) {
+    if (secondsPerPixel >= seconds) return seconds * 1000;
+  }
+  return 1000;
+}
